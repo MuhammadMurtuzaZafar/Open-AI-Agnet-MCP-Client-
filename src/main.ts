@@ -1,9 +1,9 @@
 import 'dotenv/config';
-import { Agent, run, MCPServerSSE, MemorySession } from '@openai/agents';
+import { Agent, run, MCPServerSSE, MemorySession, createMCPToolStaticFilter } from '@openai/agents';
 import * as readline from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 
-const session = new MemorySession();
+const session = new MemorySession({ sessionId: process.env.USER_EMAIL || 'generic'  });
 let mcpServer: MCPServerSSE;
 
 async function initMcpServer() {
@@ -11,6 +11,11 @@ async function initMcpServer() {
     url: process.env.CPM_MCP_URL || '',
     name: 'Backend',
     cacheToolsList: true,
+    toolFilter: process.env.ALLOWED_TOOLS
+      ? createMCPToolStaticFilter({
+          allowed: process.env.ALLOWED_TOOLS.split(',').map(t => t.trim()),
+        })
+      : undefined,
     requestInit: {
       headers: {
         'X-User-Email': process.env.USER_EMAIL || '',
@@ -22,10 +27,19 @@ async function initMcpServer() {
 }
 
 async function chat(userInput: string) {
+  // Trim history to last 8 items (~4 turns) to reduce token usage and API costs
+  const history = await session.getItems();
+  if (history.length > 8) {
+    const recentHistory = history.slice(-8);
+    await session.clearSession();
+    await session.addItems(recentHistory);
+  }
+
   const agent = new Agent({
     name: 'MCP Assistant',
-    instructions: 'Use MCP tools to answer user questions. Remember the context from previous conversations.',
+    instructions: 'Use MCP tools to answer questions.',
     mcpServers: [mcpServer],
+    model: 'gpt-4o-mini',
   });
 
   const result = await run(agent, userInput, { session });
