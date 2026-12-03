@@ -20,8 +20,8 @@ This project demonstrates how to:
 ## Installation
 
 ```bash
-git clone <repository-url>
-cd mcpclient_ts
+git clone https://github.com/MuhammadMurtuzaZafar/Open-AI-Agent-MCP-Client.git
+cd Open-AI-Agent-MCP-Client
 npm install
 ```
 
@@ -91,7 +91,7 @@ You: exit
 ## Project Structure
 
 ```
-mcpclient_ts/
+Open-AI-Agent-MCP-Client/
 ├── src/
 │   └── main.ts           # Main agent implementation
 ├── dist/                 # Compiled JavaScript (generated)
